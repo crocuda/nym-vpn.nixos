@@ -75,14 +75,10 @@
         };
       };
 
-      systemd.services.nym-vpnd.wants =
-        if config.services.nym-vpn.autoconnect.enable
-        then [
-          "nym-vpnd-autoconnect.service"
-        ]
-        else [];
       systemd.services.nym-vpnd-autoconnect = {
         enable = config.services.nym-vpn.autoconnect.enable;
+
+        wantedBy = ["nym-vpnd.service"];
         after = ["nym-vpnd.service"];
 
         serviceConfig = {

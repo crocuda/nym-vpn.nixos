@@ -112,9 +112,42 @@
             text =
               ''
                 set -x
+
                 ${nym-vpn-core}/bin/nym-vpnc lan set allow
                 ${nym-vpn-core}/bin/nym-vpnc dns enable
+                ${nym-vpn-core}/bin/nym-vpnc dns clear
               ''
+              # Set default dns
+              + ''
+                IFS=$'\n'
+                set -f
+                DEFAULT_DNS=$(${nym-vpn-core}/bin/nym-vpnc dns get-default | tail -n +2 )
+                CMDS=""
+                for line in $DEFAULT_DNS; do
+                  # Trim line.
+                  line=$(echo $line | sed s/=/:/g | tr -d '[:space:]')
+
+                  # Get vars
+                  proto=$(echo $line | cut -sd',' -f1 | cut -d':' -f1)
+                  host=$(echo $line | cut -sd',' -f1 | cut -d':' -f2)
+                  port=$(echo $line | cut -sd',' -f2 | cut -d':' -f2)
+                  name=$(echo $line | cut -sd',' -f3 | cut -d':' -f2)
+                  query=$(echo $line | cut -sd',' -f4 | cut -d':' -f2)
+
+                  # Build command
+                  cmd="${nym-vpn-core}/bin/nym-vpnc dns set --$proto=$host:$port --hostname=$name"
+                  if [[ $query ]]; then
+                   cmd+=" --query=$query"
+                  fi
+
+                  # Execute command
+                  eval $cmd
+
+                done
+                set +f
+                unset IFS
+              ''
+              # Add custom list
               + (concatMapStrings
                 (x: "${nym-vpn-core}/bin/nym-vpnc dns set --udp ${x}\n")
                 config.services.nym-vpn.lan.nameservers);
