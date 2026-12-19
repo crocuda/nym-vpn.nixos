@@ -42,8 +42,12 @@
           ) ["sops-install-secrets.service"])
         ];
         serviceConfig = {
-          ExecStartPost = with lib; let
-            name = "nym-vpnd-connect-script";
+          Type = "oneshot";
+          Restart = "on-failure";
+          RestartSec = 2;
+
+          ExecStart = with lib; let
+            name = "nym-vpnd-login-script";
             text =
               ''
                 set -x
@@ -81,7 +85,10 @@
         enable = config.services.nym-vpn.autoconnect.enable;
 
         wantedBy = ["nym-vpnd.service"];
-        after = ["nym-vpnd.service"];
+        after = [
+          "nym-vpnd.service"
+          "nym-vpnd-autologin.service"
+        ];
 
         serviceConfig = {
           Type = "oneshot";
