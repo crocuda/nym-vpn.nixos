@@ -27,18 +27,20 @@
         # path = "/var/lib/nymvpn/secret";
       };
 
-      # Auto-connect.
       # Only on nixos generation rebuild and if sops is enabled.
       #
+      # Autologin.
       # Reads the secret, connect to nym account, then delete the secret.
-      systemd.services.nym-vpnd = {
+      systemd.services.nym-vpnd-autologin = {
+        enable = config.services.nym-vpn.autoconnect.enable;
+        wantedBy = ["nym-vpnd.service"];
         after = mkMerge [
+          ["nym-vpnd.service"]
           (mkIf (
             (config.services.nym-vpn.account.secret.enable == true)
             # && (builtins.hasAttr "sops" options)
           ) ["sops-install-secrets.service"])
         ];
-
         serviceConfig = {
           ExecStartPost = with lib; let
             name = "nym-vpnd-connect-script";
